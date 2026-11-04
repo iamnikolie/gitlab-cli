@@ -7,6 +7,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/iamnikolie/gitlab-cli/internal/render"
 	"github.com/spf13/cobra"
@@ -29,6 +30,12 @@ func parseFields(fields []string) (url.Values, error) {
 		k, val, ok := strings.Cut(f, "=")
 		if !ok {
 			return nil, fmt.Errorf("invalid -f %q: expected key=value", f)
+		}
+		// GitLab ignores an unknown key and still answers 2xx, so a key with
+		// whitespace (usually "-f key=v" passed as one shell word, e.g. an
+		// unsplit zsh "${x:+-f key=$x}") silently drops the field.
+		if k == "" || strings.IndexFunc(k, unicode.IsSpace) >= 0 {
+			return nil, fmt.Errorf("invalid -f %q: key %q is empty or has whitespace (was \"-f key=value\" passed as one argument?)", f, k)
 		}
 		v.Add(k, val)
 	}

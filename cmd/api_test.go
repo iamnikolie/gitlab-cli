@@ -22,6 +22,14 @@ func TestParseFields_NoEquals(t *testing.T) {
 	assert.Contains(t, err.Error(), "key=value")
 }
 
+func TestParseFields_BadKey(t *testing.T) {
+	for _, f := range []string{" namespace_id=1", "name space=1", "=1", "key\t=1"} {
+		_, err := parseFields([]string{f})
+		require.Error(t, err, f)
+		assert.Contains(t, err.Error(), "whitespace", f)
+	}
+}
+
 func TestParseFields_RepeatedKey(t *testing.T) {
 	v, err := parseFields([]string{"labels=a", "labels=b"})
 	require.NoError(t, err)
